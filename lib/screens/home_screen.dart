@@ -588,6 +588,15 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
       String fmtTime(TimeOfDay t) =>
           '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
+      // Format time for display (AM/PM)
+      String fmtTimeDisplay(TimeOfDay t) {
+        final hour = t.hour;
+        final minute = t.minute;
+        final period = hour >= 12 ? 'PM' : 'AM';
+        final displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
+        return '$displayHour:${minute.toString().padLeft(2, '0')} $period';
+      }
+
       records.add((
         letter: letter,
         color: color,
@@ -597,9 +606,9 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
         hasEnd: d.isAtSameMomentAs(endD),
         label: label,
         startDateStr: formatDate(startDate),
-        startTimeStr: fmtTime(startTime),
+        startTimeStr: fmtTimeDisplay(startTime),
         endDateStr: formatDate(endDate),
-        endTimeStr: fmtTime(endTime),
+        endTimeStr: fmtTimeDisplay(endTime),
         key:
             '${letter}_${formatDate(startDate)}_${fmtTime(startTime)}_${formatDate(endDate)}_${fmtTime(endTime)}',
       ));
@@ -896,6 +905,26 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
           }
         }
       });
+      
+      // Sort sleep records by start date and time
+      sleepRecords.sort((a, b) {
+        final aStart = DateTime(
+          a.sleepDate.year,
+          a.sleepDate.month,
+          a.sleepDate.day,
+          a.sleepTime.hour,
+          a.sleepTime.minute,
+        );
+        final bStart = DateTime(
+          b.sleepDate.year,
+          b.sleepDate.month,
+          b.sleepDate.day,
+          b.sleepTime.hour,
+          b.sleepTime.minute,
+        );
+        return aStart.compareTo(bStart);
+      });
+      
       for (final record in sleepRecords) {
         final sleepDateStr = formatDate(record.sleepDate);
         final wakeDateStr = formatDate(record.wakeDate);
@@ -1626,10 +1655,13 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
                           ),
                         ),
                         if (_notesForDate(date).isNotEmpty)
-                          Icon(
-                            Icons.note,
-                            size: 14,
-                            color: Colors.amber,
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4.0),
+                            child: Icon(
+                              Icons.note,
+                              size: 14,
+                              color: Colors.amber,
+                            ),
                           ),
                       ],
                     ),
