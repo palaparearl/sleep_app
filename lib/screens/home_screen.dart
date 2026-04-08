@@ -1338,9 +1338,14 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
                               ),
                             ),
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.add_circle, color: Colors.deepPurple),
-                            tooltip: 'Add entry',
+                          ElevatedButton.icon(
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('Add Record'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.deepPurple,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            ),
                             onPressed: () {
                               Navigator.pop(context);
                               _showAddTypeDialog(context);
