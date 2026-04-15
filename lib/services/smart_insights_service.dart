@@ -332,14 +332,28 @@ class SmartInsightsService {
   }
 
   /// Build a stats summary string for use with LLM API.
+  /// 
+  /// [days] parameter controls how many days of detailed data to include.
+  /// Recommended values:
+  /// - 7: Recent patterns only (minimal tokens)
+  /// - 14: Two weeks (good balance)
+  /// - 30: Full month (comprehensive)
+  /// - null: All available data (maximum context)
   static String buildStatsSummary({
     required Map<DateTime, List<SleepRecord>> sleepData,
     required List<CoffeeRecord> coffeeRecords,
     required List<AlcoholRecord> alcoholRecords,
     required List<MedicineRecord> medicineRecords,
+    List<NoteRecord>? noteRecords,
+    int? days = 14, // Default to 14 days for better pattern detection
   }) {
+    // Use specified days or all data if days is null
+    final detailDays = days ?? 365; // If null, use 1 year (effectively all data)
+    
     final stats7 = SleepStatsService.dailyStats(sleepData, 7);
     final stats30 = SleepStatsService.dailyStats(sleepData, 30);
+    final statsDetail = SleepStatsService.dailyStats(sleepData, detailDays);
+    
     final avg7 = SleepStatsService.averageDuration(stats7);
     final avg30 = SleepStatsService.averageDuration(stats30);
     final consistency = SleepStatsService.consistencyScore(stats7);
@@ -352,17 +366,17 @@ class SmartInsightsService {
     final coffeeCount = SleepStatsService.countActivitiesInRange(
       coffeeRecords,
       (r) => r.startDate,
-      7,
+      detailDays,
     );
     final alcoholCount = SleepStatsService.countActivitiesInRange(
       alcoholRecords,
       (r) => r.startDate,
-      7,
+      detailDays,
     );
     final medicineCount = SleepStatsService.countActivitiesInRange(
       medicineRecords,
       (r) => r.startDate,
-      7,
+      detailDays,
     );
 
     final buf = StringBuffer();
@@ -388,13 +402,16 @@ class SmartInsightsService {
         '- Worst night (30d): ${SleepStatsService.formatHours(worst.totalHours)} on ${worst.date.toString().split(' ')[0]}',
       );
     }
-    buf.writeln('- Coffee/tea entries (7d): $coffeeCount');
-    buf.writeln('- Alcohol entries (7d): $alcoholCount');
-    buf.writeln('- Medicine entries (7d): $medicineCount');
+    buf.writeln('- Coffee/tea entries (${detailDays}d): $coffeeCount');
+    buf.writeln('- Alcohol entries (${detailDays}d): $alcoholCount');
+    buf.writeln('- Medicine entries (${detailDays}d): $medicineCount');
 
-    // Last 7 days detail
-    buf.writeln('\nDaily breakdown (last 7 days):');
-    for (final s in stats7) {
+    // Detailed breakdown
+    buf.writeln('\nDaily breakdown (last ${statsDetail.length} days):');
+    final now = DateTime.now();
+    final cutoffDate = now.subtract(Duration(days: detailDays));
+    
+    for (final s in statsDetail) {
       final dayName = [
         'Mon',
         'Tue',
@@ -415,6 +432,127 @@ class SmartInsightsService {
         buf.write('no data');
       }
       buf.writeln();
+    }
+
+    // Add detailed activity breakdown
+    if (coffeeCount > 0 || alcoholCount > 0 || medicineCount > 0) {
+      buf.writeln('\nActivity details (last ${detailDays} days):');
+      
+      // Coffee/tea details
+      if (coffeeCount > 0) {
+        buf.writeln('  Coffee/Tea:');
+        final recentCoffee = coffeeRecords
+            .where((r) => r.startDate.isAfter(cutoffDate))
+            .toList()
+          ..sort((a, b) => b.startDate.compareTo(a.startDate));
+        for (final record in recentCoffee) {
+          final date = record.startDate.toString().split(' ')[0];
+          final startTime = '${record.startTime.hour.toString().padLeft(2, '0')}:${record.startTime.minute.toString().padLeft(2, '0')}';
+          final endTime = '${record.endTime.hour.toString().padLeft(2, '0')}:${record.endTime.minute.toString().padLeft(2, '0')}';
+          final dayName = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][record.startDate.weekday - 1];
+          // Calculate duration using both date and time
+          final startDateTime = DateTime(
+            record.startDate.year,
+            record.startDate.month,
+            record.startDate.day,
+            record.startTime.hour,
+            record.startTime.minute,
+          );
+          final endDateTime = DateTime(
+            record.endDate.year,
+            record.endDate.month,
+            record.endDate.day,
+            record.endTime.hour,
+            record.endTime.minute,
+          );
+          final duration = endDateTime.difference(startDateTime);
+          final durationStr = duration.inMinutes > 0 ? ' (${duration.inHours}h ${duration.inMinutes % 60}m)' : '';
+          buf.writeln('    - $date ($dayName) $startTime-$endTime$durationStr');
+        }
+      }
+      
+      // Alcohol details
+      if (alcoholCount > 0) {
+        buf.writeln('  Alcohol:');
+        final recentAlcohol = alcoholRecords
+            .where((r) => r.startDate.isAfter(cutoffDate))
+            .toList()
+          ..sort((a, b) => b.startDate.compareTo(a.startDate));
+        for (final record in recentAlcohol) {
+          final date = record.startDate.toString().split(' ')[0];
+          final startTime = '${record.startTime.hour.toString().padLeft(2, '0')}:${record.startTime.minute.toString().padLeft(2, '0')}';
+          final endTime = '${record.endTime.hour.toString().padLeft(2, '0')}:${record.endTime.minute.toString().padLeft(2, '0')}';
+          final dayName = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][record.startDate.weekday - 1];
+          // Calculate duration using both date and time
+          final startDateTime = DateTime(
+            record.startDate.year,
+            record.startDate.month,
+            record.startDate.day,
+            record.startTime.hour,
+            record.startTime.minute,
+          );
+          final endDateTime = DateTime(
+            record.endDate.year,
+            record.endDate.month,
+            record.endDate.day,
+            record.endTime.hour,
+            record.endTime.minute,
+          );
+          final duration = endDateTime.difference(startDateTime);
+          final durationStr = duration.inMinutes > 0 ? ' (${duration.inHours}h ${duration.inMinutes % 60}m)' : '';
+          buf.writeln('    - $date ($dayName) $startTime-$endTime$durationStr');
+        }
+      }
+      
+      // Medicine details
+      if (medicineCount > 0) {
+        buf.writeln('  Medicine:');
+        final recentMedicine = medicineRecords
+            .where((r) => r.startDate.isAfter(cutoffDate))
+            .toList()
+          ..sort((a, b) => b.startDate.compareTo(a.startDate));
+        for (final record in recentMedicine) {
+          final date = record.startDate.toString().split(' ')[0];
+          final startTime = '${record.startTime.hour.toString().padLeft(2, '0')}:${record.startTime.minute.toString().padLeft(2, '0')}';
+          final endTime = '${record.endTime.hour.toString().padLeft(2, '0')}:${record.endTime.minute.toString().padLeft(2, '0')}';
+          final dayName = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][record.startDate.weekday - 1];
+          // Calculate duration using both date and time
+          final startDateTime = DateTime(
+            record.startDate.year,
+            record.startDate.month,
+            record.startDate.day,
+            record.startTime.hour,
+            record.startTime.minute,
+          );
+          final endDateTime = DateTime(
+            record.endDate.year,
+            record.endDate.month,
+            record.endDate.day,
+            record.endTime.hour,
+            record.endTime.minute,
+          );
+          final duration = endDateTime.difference(startDateTime);
+          final durationStr = duration.inMinutes > 0 ? ' (${duration.inHours}h ${duration.inMinutes % 60}m)' : '';
+          buf.writeln('    - $date ($dayName) $startTime-$endTime$durationStr');
+        }
+      }
+    }
+
+    // Add notes if available
+    if (noteRecords != null && noteRecords.isNotEmpty) {
+      final recentNotes = noteRecords
+          .where((n) => n.date.isAfter(cutoffDate))
+          .toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+      
+      if (recentNotes.isNotEmpty) {
+        buf.writeln('\nSleep notes (last ${detailDays} days):');
+        for (final note in recentNotes) {
+          final date = note.date.toString().split(' ')[0];
+          final dayName = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][note.date.weekday - 1];
+          buf.writeln('  - $date ($dayName): ${note.text}');
+        }
+      }
     }
 
     return buf.toString();

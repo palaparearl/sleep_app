@@ -22,6 +22,7 @@ class ExportImportService {
     required List<MedicineRecord> medicineRecords,
     required List<AlcoholRecord> alcoholRecords,
     required List<NoteRecord> noteRecords,
+    required List<JournalEntry> journalEntries,
   }) async {
     final choice = await showDialog<String>(
       context: context,
@@ -65,6 +66,7 @@ class ExportImportService {
       'medicineRecords': medicineRecords.map((r) => r.toJson()).toList(),
       'alcoholRecords': alcoholRecords.map((r) => r.toJson()).toList(),
       'noteRecords': noteRecords.map((r) => r.toJson()).toList(),
+      'journalEntries': journalEntries.map((e) => e.toJson()).toList(),
     };
 
     final jsonString = const JsonEncoder.withIndent('  ').convert(exportData);
@@ -142,12 +144,18 @@ class ExportImportService {
           .map((r) => NoteRecord.fromJson(r as Map<String, dynamic>))
           .toList();
 
+      final journalList = data['journalEntries'] as List? ?? [];
+      final newJournalEntries = journalList
+          .map((e) => JournalEntry.fromJson(e as Map<String, dynamic>))
+          .toList();
+
       return ImportedData(
         sleepData: newSleepData,
         coffeeRecords: newCoffeeRecords,
         medicineRecords: newMedicineRecords,
         alcoholRecords: newAlcoholRecords,
         noteRecords: newNoteRecords,
+        journalEntries: newJournalEntries,
       );
     } catch (e) {
       if (context.mounted) {
@@ -166,6 +174,7 @@ class ImportedData {
   final List<MedicineRecord> medicineRecords;
   final List<AlcoholRecord> alcoholRecords;
   final List<NoteRecord> noteRecords;
+  final List<JournalEntry> journalEntries;
 
   ImportedData({
     required this.sleepData,
@@ -173,5 +182,6 @@ class ImportedData {
     required this.medicineRecords,
     required this.alcoholRecords,
     required this.noteRecords,
+    required this.journalEntries,
   });
 }

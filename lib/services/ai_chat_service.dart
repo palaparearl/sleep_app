@@ -18,6 +18,20 @@ class AiChatService {
       'improve their sleep. Keep responses concise (3-5 sentences). '
       'Focus on patterns you notice and one or two specific suggestions.';
 
+  static const _journalSystemPrompt =
+      'You are a compassionate CBT-I sleep coach helping someone process '
+      'thoughts that may be affecting their sleep. Your role is to:\n'
+      '1. Validate their feelings\n'
+      '2. Gently challenge cognitive distortions\n'
+      '3. Provide evidence-based reframes\n'
+      '4. Suggest actionable steps when appropriate\n'
+      '5. Encourage self-compassion\n\n'
+      'Provide exactly 3 brief suggestions (2-3 sentences each). '
+      'Start each suggestion with one of these labels: **Reframe**, **Evidence**, **Perspective**, **Action**, or **Compassion**. '
+      'Format: **Label**: suggestion text\n'
+      'Use different approaches across the 3 suggestions. '
+      'Be warm, non-judgmental, and focus on sleep-related cognitive restructuring.';
+
   /// Send a message to the configured AI provider and return the response.
   static Future<String> ask({
     required String apiKey,
@@ -258,5 +272,154 @@ class AiChatService {
     final models = await listGeminiModels(apiKey);
     if (models.isEmpty) return null;
     return models.first;
+  }
+
+  /// Generate AI suggestions for a journal entry
+  static Future<String> generateJournalSuggestions({
+    required String apiKey,
+    required AiProvider provider,
+    required String entryText,
+    String? userCounterargument,
+    required int intensity,
+    String? historicalContext,
+    String? sleepContext,
+    String? model,
+  }) async {
+    // Build the user prompt
+    final prompt = StringBuffer();
+    prompt.writeln('Current thought: "$entryText"');
+    
+    if (userCounterargument != null && userCounterargument.isNotEmpty) {
+      prompt.writeln('User\'s response: "$userCounterargument"');
+    }
+    
+    prompt.writeln('Intensity: $intensity/10');
+    
+    if (historicalContext != null && historicalContext.isNotEmpty) {
+      prompt.writeln('\nContext: $historicalContext');
+    }
+    
+    if (sleepContext != null && sleepContext.isNotEmpty) {
+      prompt.writeln('Recent sleep: $sleepContext');
+    }
+    
+    prompt.writeln('\nProvide 3 brief suggestions to help reframe this thought.');
+
+    // Use the journal system prompt instead of the regular one
+    switch (provider) {
+      case AiProvider.openai:
+        return _askOpenAiWithCustomPrompt(
+          apiKey,
+          _journalSystemPrompt,
+          prompt.toString(),
+          model,
+        );
+      case AiProvider.gemini:
+        return _askGeminiWithCustomPrompt(
+          apiKey,
+          _journalSystemPrompt,
+          prompt.toString(),
+          model,
+        );
+    }
+  }
+
+  static Future<String> _askOpenAiWithCustomPrompt(
+    String apiKey,
+    String systemPrompt,
+    String userMessage,
+    String? model,
+  ) async {
+    final selectedModel = model?.trim().isNotEmpty == true
+        ? model!.trim()
+        : 'gpt-4o-mini';
+    final response = await http.post(
+      Uri.parse(_openaiUrl),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $apiKey',
+      },
+      body: jsonEncode({
+        'model': selectedModel,
+        'messages': [
+          {'role': 'system', 'content': systemPrompt},
+          {'role': 'user', 'content': userMessage},
+        ],
+        'max_tokens': 1024,
+        'temperature': 0.7,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final choices = data['choices'] as List;
+      if (choices.isNotEmpty) {
+        return (choices[0]['message']['content'] as String).trim();
+      }
+      return 'No response received.';
+    } else {
+      if (response.statusCode == 401) {
+        return 'Invalid API key. Please check your OpenAI key in settings.';
+      }
+      if (response.statusCode == 429) {
+        return 'OpenAI quota exceeded. You need to add billing and purchase '
+            'credits at platform.openai.com. Alternatively, switch to Gemini '
+            'in settings — it offers a free tier.';
+      }
+      return 'OpenAI error (${response.statusCode}). Please try again later.';
+    }
+  }
+
+  static Future<String> _askGeminiWithCustomPrompt(
+    String apiKey,
+    String systemPrompt,
+    String userMessage,
+    String? model,
+  ) async {
+    final selectedModel = await _resolveGeminiModel(apiKey, model);
+    if (selectedModel == null) {
+      return 'No Gemini models available for your API key. '
+          'Please check your key or try creating a new one at aistudio.google.com.';
+    }
+
+    final response = await http.post(
+      Uri.parse(_geminiUrl(apiKey, selectedModel)),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'contents': [
+          {
+            'parts': [
+              {'text': '$systemPrompt\n\n$userMessage'},
+            ],
+          },
+        ],
+        'generationConfig': {
+          'maxOutputTokens': 2048,
+          'temperature': 0.7,
+          'thinkingConfig': {'thinkingBudget': 0},
+        },
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final candidates = data['candidates'] as List?;
+      if (candidates != null && candidates.isNotEmpty) {
+        final parts = candidates[0]['content']['parts'] as List;
+        if (parts.isNotEmpty) {
+          return (parts[0]['text'] as String).trim();
+        }
+      }
+      return 'No response received.';
+    } else {
+      if (response.statusCode == 400 || response.statusCode == 403) {
+        return 'Invalid API key. Please check your Gemini key in settings.';
+      }
+      if (response.statusCode == 429) {
+        return 'Gemini rate limit reached. The free tier allows ~15 requests '
+            'per minute. Please wait a moment and try again.';
+      }
+      return 'Gemini error (${response.statusCode}): ${response.body}';
+    }
   }
 }

@@ -1,0 +1,18 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background Circle -->
+  <circle cx="256" cy="256" r="240" fill="#5E35B1"/>
+  
+  <!-- Moon Crescent -->
+  <path d="M 280 120 Q 340 180 340 260 Q 340 340 280 400 Q 360 380 360 260 Q 360 140 280 120 Z" fill="#FFFFFF"/>
+  
+  <!-- Stars -->
+  <circle cx="200" cy="160" r="8" fill="#FFD54F"/>
+  <circle cx="180" cy="220" r="6" fill="#FFD54F"/>
+  <circle cx="160" cy="300" r="7" fill="#FFD54F"/>
+  <circle cx="190" cy="360" r="5" fill="#FFD54F"/>
+  
+  <!-- Zzz Sleep Symbols -->
+  <text x="380" y="200" font-family="Arial, sans-serif" font-size="40" font-weight="bold" fill="#B39DDB" opacity="0.8">Z</text>
+  <text x="400" y="240" font-family="Arial, sans-serif" font-size="32" font-weight="bold" fill="#B39DDB" opacity="0.6">Z</text>
+  <text x="415" y="270" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#B39DDB" opacity="0.4">Z</text>
+</svg>

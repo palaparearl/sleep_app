@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -43,6 +45,7 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
   List<MedicineRecord> _medicineRecords = [];
   List<AlcoholRecord> _alcoholRecords = [];
   List<NoteRecord> _noteRecords = [];
+  List<JournalEntry> _journalEntries = [];
 
   bool _showSleep = true;
   bool _showCoffee = true;
@@ -81,6 +84,14 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
       _medicineRecords = _storage.loadMedicineRecords();
       _alcoholRecords = _storage.loadAlcoholRecords();
       _noteRecords = _storage.loadNoteRecords();
+      // Load journal entries
+      final data = _storage.prefs.getString('journalEntries');
+      if (data != null) {
+        final list = jsonDecode(data) as List;
+        _journalEntries = list
+            .map((r) => JournalEntry.fromJson(r as Map<String, dynamic>))
+            .toList();
+      }
     });
   }
 
@@ -143,6 +154,7 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
       medicineRecords: _medicineRecords,
       alcoholRecords: _alcoholRecords,
       noteRecords: _noteRecords,
+      journalEntries: _journalEntries,
     );
   }
 
@@ -290,6 +302,13 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
         );
         if (!isDuplicate) _noteRecords.add(imp);
       }
+
+      for (final imp in imported.journalEntries) {
+        final isDuplicate = _journalEntries.any(
+          (e) => e.id == imp.id,
+        );
+        if (!isDuplicate) _journalEntries.add(imp);
+      }
     });
 
     await _storage.saveSleepData(_sleepData);
@@ -297,6 +316,11 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
     await _storage.saveMedicineRecords(_medicineRecords);
     await _storage.saveAlcoholRecords(_alcoholRecords);
     await _storage.saveNoteRecords(_noteRecords);
+    // Save journal entries
+    await _storage.prefs.setString(
+      'journalEntries',
+      jsonEncode(_journalEntries.map((e) => e.toJson()).toList()),
+    );
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -725,6 +749,7 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
             coffeeRecords: _coffeeRecords,
             medicineRecords: _medicineRecords,
             alcoholRecords: _alcoholRecords,
+            noteRecords: _noteRecords,
             storage: _storage,
           ),
           CantSleepScreen(storage: _storage),
@@ -1302,102 +1327,9 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (sheetContext, setSheetState) {
-            return DraggableScrollableSheet(
-              initialChildSize: 0.6,
-              minChildSize: 0.3,
-              maxChildSize: 0.9,
-              expand: false,
-              builder: (context, scrollController) {
-                return Column(
-                  children: [
-                    // Drag handle
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 4),
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[400],
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    // Date header + Add button
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${formatDate(date)} — ${getDayName(date)}',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          ElevatedButton.icon(
-                            icon: const Icon(Icons.add, size: 18),
-                            label: const Text('Add Record'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.deepPurple,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            ),
-                            onPressed: () {
-                              Navigator.pop(context);
-                              _showAddTypeDialog(context);
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Filter chips
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: FilterChipsWidget(
-                        showSleep: _showSleep,
-                        showCoffee: _showCoffee,
-                        showMedicine: _showMedicine,
-                        showAlcohol: _showAlcohol,
-                        showNotes: _showNotes,
-                        onSleepChanged: (val) {
-                          setState(() => _showSleep = val);
-                          setSheetState(() {});
-                        },
-                        onCoffeeChanged: (val) {
-                          setState(() => _showCoffee = val);
-                          setSheetState(() {});
-                        },
-                        onMedicineChanged: (val) {
-                          setState(() => _showMedicine = val);
-                          setSheetState(() {});
-                        },
-                        onAlcoholChanged: (val) {
-                          setState(() => _showAlcohol = val);
-                          setSheetState(() {});
-                        },
-                        onNotesChanged: (val) {
-                          setState(() => _showNotes = val);
-                          setSheetState(() {});
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    // Record list
-                    Expanded(
-                      child: SingleChildScrollView(
-                        controller: scrollController,
-                        child: _buildSleepRecordsList(),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            );
-          },
+        return _DateRecordsSheetContent(
+          date: date,
+          parent: this,
         );
       },
     );
@@ -2065,5 +1997,518 @@ class _SleepDiaryHomeState extends State<SleepDiaryHome> {
     }
 
     return markers;
+  }
+}
+
+
+class _DateRecordsSheetContent extends StatefulWidget {
+  final DateTime date;
+  final _SleepDiaryHomeState parent;
+
+  const _DateRecordsSheetContent({
+    required this.date,
+    required this.parent,
+  });
+
+  @override
+  State<_DateRecordsSheetContent> createState() => _DateRecordsSheetContentState();
+}
+
+class _DateRecordsSheetContentState extends State<_DateRecordsSheetContent> {
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.6,
+      minChildSize: 0.3,
+      maxChildSize: 0.9,
+      expand: false,
+      builder: (context, scrollController) {
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[400],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${formatDate(widget.date)} — ${getDayName(widget.date)}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Add Record'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.deepPurple,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      widget.parent._showAddTypeDialog(context);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: FilterChipsWidget(
+                showSleep: widget.parent._showSleep,
+                showCoffee: widget.parent._showCoffee,
+                showMedicine: widget.parent._showMedicine,
+                showAlcohol: widget.parent._showAlcohol,
+                showNotes: widget.parent._showNotes,
+                onSleepChanged: (val) {
+                  widget.parent.setState(() => widget.parent._showSleep = val);
+                  setState(() {});
+                },
+                onCoffeeChanged: (val) {
+                  widget.parent.setState(() => widget.parent._showCoffee = val);
+                  setState(() {});
+                },
+                onMedicineChanged: (val) {
+                  widget.parent.setState(() => widget.parent._showMedicine = val);
+                  setState(() {});
+                },
+                onAlcoholChanged: (val) {
+                  widget.parent.setState(() => widget.parent._showAlcohol = val);
+                  setState(() {});
+                },
+                onNotesChanged: (val) {
+                  widget.parent.setState(() => widget.parent._showNotes = val);
+                  setState(() {});
+                },
+              ),
+            ),
+            const SizedBox(height: 4),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: scrollController,
+                child: _buildRecordsList(),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildRecordsList() {
+    final d = DateTime(widget.date.year, widget.date.month, widget.date.day);
+    final List<Widget> recordTiles = [];
+
+    if (widget.parent._showSleep) {
+      final List<SleepRecord> sleepRecords = [];
+      widget.parent._sleepData.values.forEach((recordList) {
+        for (final record in recordList) {
+          final start = DateTime(
+            record.sleepDate.year,
+            record.sleepDate.month,
+            record.sleepDate.day,
+          );
+          final end = DateTime(
+            record.wakeDate.year,
+            record.wakeDate.month,
+            record.wakeDate.day,
+          );
+          if (!d.isBefore(start) && !d.isAfter(end)) {
+            sleepRecords.add(record);
+          }
+        }
+      });
+
+      sleepRecords.sort((a, b) {
+        final aStart = DateTime(
+          a.sleepDate.year,
+          a.sleepDate.month,
+          a.sleepDate.day,
+          a.sleepTime.hour,
+          a.sleepTime.minute,
+        );
+        final bStart = DateTime(
+          b.sleepDate.year,
+          b.sleepDate.month,
+          b.sleepDate.day,
+          b.sleepTime.hour,
+          b.sleepTime.minute,
+        );
+        return aStart.compareTo(bStart);
+      });
+
+      for (final record in sleepRecords) {
+        final sleepDateStr = formatDate(record.sleepDate);
+        final wakeDateStr = formatDate(record.wakeDate);
+        recordTiles.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            child: Card(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.indigo[900]
+                  : Colors.indigo[50],
+              child: ListTile(
+                leading: const Icon(Icons.bedtime, color: Colors.indigo),
+                title: Text(
+                  'Sleep: $sleepDateStr ${record.sleepTime.format(context)} → $wakeDateStr ${record.wakeTime.format(context)}',
+                ),
+                subtitle: Text(
+                  'Duration: ${calculateDuration(record.sleepDate, record.sleepTime, record.wakeDate, record.wakeTime)}',
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.edit),
+                      onPressed: () => showEditSleepDialog(
+                        context: context,
+                        record: record,
+                        onSave: (oldRecord, newRecord) {
+                          widget.parent._editSleepRecord(oldRecord, newRecord);
+                          setState(() {});
+                        },
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete),
+                      onPressed: () async {
+                        final spansMultipleDays =
+                            record.sleepDate.year != record.wakeDate.year ||
+                            record.sleepDate.month != record.wakeDate.month ||
+                            record.sleepDate.day != record.wakeDate.day;
+                        if (spansMultipleDays) {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: const Text('Delete Sleep Record'),
+                              content: const Text(
+                                'This sleep record spans multiple days. Are you sure you want to delete it?',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context, true),
+                                  child: const Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed != true) return;
+                        }
+                        widget.parent._deleteSleepRecord(
+                          record.sleepDate,
+                          widget.parent._sleepData[DateTime(
+                                record.sleepDate.year,
+                                record.sleepDate.month,
+                                record.sleepDate.day,
+                              )]!
+                              .indexOf(record),
+                        );
+                        setState(() {});
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
+    if (widget.parent._showAlcohol) {
+      for (final record in widget.parent._alcoholRecords) {
+        final start = DateTime(
+          record.startDate.year,
+          record.startDate.month,
+          record.startDate.day,
+        );
+        final end = DateTime(
+          record.endDate.year,
+          record.endDate.month,
+          record.endDate.day,
+        );
+        if (!d.isBefore(start) && !d.isAfter(end)) {
+          recordTiles.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Card(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.red[900]
+                    : Colors.red[50],
+                child: ListTile(
+                  leading: const Icon(Icons.local_bar, color: Colors.red),
+                  title: Text(
+                    'Alcohol: ${formatDate(record.startDate)} ${record.startTime.format(context)} → ${formatDate(record.endDate)} ${record.endTime.format(context)}',
+                  ),
+                  subtitle: Text(
+                    'Duration: ${calculateDuration(record.startDate, record.startTime, record.endDate, record.endTime)}',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit),
+                        onPressed: () => showEditActivityDialog(
+                          context: context,
+                          title: 'Alcohol',
+                          startDateInit: record.startDate,
+                          startTimeInit: record.startTime,
+                          endDateInit: record.endDate,
+                          endTimeInit: record.endTime,
+                          onSave: (s, st, e, et) {
+                            final idx = widget.parent._alcoholRecords.indexOf(record);
+                            if (idx != -1) {
+                              widget.parent._alcoholRecords[idx] = AlcoholRecord(
+                                startDate: s,
+                                startTime: st,
+                                endDate: e,
+                                endTime: et,
+                              );
+                              widget.parent._storage.saveAlcoholRecords(widget.parent._alcoholRecords);
+                              widget.parent.setState(() {});
+                              setState(() {});
+                            }
+                          },
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete),
+                        onPressed: () {
+                          widget.parent.setState(() => widget.parent._alcoholRecords.remove(record));
+                          widget.parent._storage.saveAlcoholRecords(widget.parent._alcoholRecords);
+                          setState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    if (widget.parent._showCoffee) {
+      for (final record in widget.parent._coffeeRecords) {
+        final start = DateTime(
+          record.startDate.year,
+          record.startDate.month,
+          record.startDate.day,
+        );
+        final end = DateTime(
+          record.endDate.year,
+          record.endDate.month,
+          record.endDate.day,
+        );
+        if (!d.isBefore(start) && !d.isAfter(end)) {
+          recordTiles.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Card(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.brown[900]
+                    : Colors.brown[50],
+                child: ListTile(
+                  leading: const Icon(Icons.coffee, color: Colors.brown),
+                  title: Text(
+                    'Coffee/Cola/Tea: ${formatDate(record.startDate)} ${record.startTime.format(context)} → ${formatDate(record.endDate)} ${record.endTime.format(context)}',
+                  ),
+                  subtitle: Text(
+                    'Duration: ${calculateDuration(record.startDate, record.startTime, record.endDate, record.endTime)}',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit),
+                        onPressed: () => showEditActivityDialog(
+                          context: context,
+                          title: 'Coffee/Cola/Tea',
+                          startDateInit: record.startDate,
+                          startTimeInit: record.startTime,
+                          endDateInit: record.endDate,
+                          endTimeInit: record.endTime,
+                          onSave: (s, st, e, et) {
+                            final idx = widget.parent._coffeeRecords.indexOf(record);
+                            if (idx != -1) {
+                              widget.parent._coffeeRecords[idx] = CoffeeRecord(
+                                startDate: s,
+                                startTime: st,
+                                endDate: e,
+                                endTime: et,
+                              );
+                              widget.parent._storage.saveCoffeeRecords(widget.parent._coffeeRecords);
+                              widget.parent.setState(() {});
+                              setState(() {});
+                            }
+                          },
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete),
+                        onPressed: () {
+                          widget.parent.setState(() => widget.parent._coffeeRecords.remove(record));
+                          widget.parent._storage.saveCoffeeRecords(widget.parent._coffeeRecords);
+                          setState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    if (widget.parent._showMedicine) {
+      for (final record in widget.parent._medicineRecords) {
+        final start = DateTime(
+          record.startDate.year,
+          record.startDate.month,
+          record.startDate.day,
+        );
+        final end = DateTime(
+          record.endDate.year,
+          record.endDate.month,
+          record.endDate.day,
+        );
+        if (!d.isBefore(start) && !d.isAfter(end)) {
+          recordTiles.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Card(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.green[900]
+                    : Colors.green[50],
+                child: ListTile(
+                  leading: const Icon(Icons.medication, color: Colors.green),
+                  title: Text(
+                    'Medicine: ${formatDate(record.startDate)} ${record.startTime.format(context)} → ${formatDate(record.endDate)} ${record.endTime.format(context)}',
+                  ),
+                  subtitle: Text(
+                    'Duration: ${calculateDuration(record.startDate, record.startTime, record.endDate, record.endTime)}',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit),
+                        onPressed: () => showEditActivityDialog(
+                          context: context,
+                          title: 'Medicine',
+                          startDateInit: record.startDate,
+                          startTimeInit: record.startTime,
+                          endDateInit: record.endDate,
+                          endTimeInit: record.endTime,
+                          onSave: (s, st, e, et) {
+                            final idx = widget.parent._medicineRecords.indexOf(record);
+                            if (idx != -1) {
+                              widget.parent._medicineRecords[idx] = MedicineRecord(
+                                startDate: s,
+                                startTime: st,
+                                endDate: e,
+                                endTime: et,
+                              );
+                              widget.parent._storage.saveMedicineRecords(widget.parent._medicineRecords);
+                              widget.parent.setState(() {});
+                              setState(() {});
+                            }
+                          },
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete),
+                        onPressed: () {
+                          widget.parent.setState(() => widget.parent._medicineRecords.remove(record));
+                          widget.parent._storage.saveMedicineRecords(widget.parent._medicineRecords);
+                          setState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    if (widget.parent._showNotes) {
+      for (final note in widget.parent._noteRecords) {
+        final noteDate = DateTime(
+          note.date.year,
+          note.date.month,
+          note.date.day,
+        );
+        if (noteDate == d) {
+          recordTiles.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Card(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.amber[900]
+                    : Colors.amber[50],
+                child: ListTile(
+                  leading: const Icon(Icons.note, color: Colors.amber),
+                  title: Text(note.text),
+                  subtitle: Text('Note — ${formatDate(note.date)}'),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit),
+                        onPressed: () {
+                          widget.parent._showEditNoteDialog(context, note);
+                          setState(() {});
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete),
+                        onPressed: () {
+                          widget.parent.setState(() => widget.parent._noteRecords.remove(note));
+                          widget.parent._storage.saveNoteRecords(widget.parent._noteRecords);
+                          setState(() {});
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    if (recordTiles.isEmpty) {
+      return const Center(child: Text('No records for this day'));
+    }
+
+    return ListView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      children: recordTiles,
+    );
   }
 }

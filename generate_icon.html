@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PahingApp Icon Generator</title>
+</head>
+<body>
+    <h2>PahingApp Icon Generator</h2>
+    <p>Right-click the icon below and "Save Image As..." to save as app_icon.png</p>
+    <canvas id="iconCanvas" width="1024" height="1024" style="border: 1px solid #ccc;"></canvas>
+    
+    <script>
+        const canvas = document.getElementById('iconCanvas');
+        const ctx = canvas.getContext('2d');
+        const size = 1024;
+        const center = size / 2;
+        const radius = size / 2;
+
+        // Background circle
+        ctx.fillStyle = '#5E35B1';
+        ctx.beginPath();
+        ctx.arc(center, center, radius * 0.95, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Moon crescent
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        const moonCenter = { x: center + radius * 0.15, y: center };
+        const moonRadius = radius * 0.55;
+        
+        // Outer arc
+        ctx.arc(moonCenter.x, moonCenter.y, moonRadius, -1.2, 1.2);
+        
+        // Inner arc (creates crescent)
+        const innerCenter = { x: moonCenter.x - radius * 0.15, y: moonCenter.y };
+        ctx.arc(innerCenter.x, innerCenter.y, moonRadius * 0.85, 1.2, -1.2, true);
+        ctx.closePath();
+        ctx.fill();
+
+        // Stars
+        ctx.fillStyle = '#FFD54F';
+        const stars = [
+            { x: center - radius * 0.35, y: center - radius * 0.5, r: radius * 0.08 },
+            { x: center - radius * 0.45, y: center - radius * 0.2, r: radius * 0.06 },
+            { x: center - radius * 0.5, y: center + radius * 0.15, r: radius * 0.07 },
+            { x: center - radius * 0.4, y: center + radius * 0.5, r: radius * 0.05 }
+        ];
+        
+        stars.forEach(star => {
+            ctx.beginPath();
+            ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Zzz symbols
+        ctx.font = `bold ${radius * 0.35}px Arial`;
+        ctx.fillStyle = 'rgba(179, 157, 219, 0.8)';
+        ctx.fillText('Z', center + radius * 0.5, center - radius * 0.3);
+
+        ctx.font = `bold ${radius * 0.28}px Arial`;
+        ctx.fillStyle = 'rgba(179, 157, 219, 0.6)';
+        ctx.fillText('Z', center + radius * 0.6, center);
+
+        ctx.font = `bold ${radius * 0.21}px Arial`;
+        ctx.fillStyle = 'rgba(179, 157, 219, 0.4)';
+        ctx.fillText('Z', center + radius * 0.68, center + radius * 0.2);
+
+        // Auto-download
+        setTimeout(() => {
+            const link = document.createElement('a');
+            link.download = 'app_icon.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }, 500);
+    </script>
+</body>
+</html>

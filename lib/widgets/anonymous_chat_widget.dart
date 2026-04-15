@@ -514,13 +514,7 @@ class _AnonymousChatWidgetState extends State<AnonymousChatWidget>
     super.build(context); // Required for AutomaticKeepAliveClientMixin
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Column(
-      children: [
-        Expanded(
-          child: _buildContent(isDark),
-        ),
-      ],
-    );
+    return _buildContent(isDark);
   }
 
   Widget _buildContent(bool isDark) {
@@ -541,80 +535,78 @@ class _AnonymousChatWidgetState extends State<AnonymousChatWidget>
   }
 
   Widget _buildIdleState(bool isDark) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.chat_bubble_outline,
-              size: 80,
-              color: isDark ? Colors.deepPurple[300] : Colors.deepPurple[200],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.chat_bubble_outline,
+            size: 80,
+            color: isDark ? Colors.deepPurple[300] : Colors.deepPurple[200],
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Chat with a Stranger',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white : Colors.grey[800],
             ),
-            const SizedBox(height: 24),
-            Text(
-              'Chat with a Stranger',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.grey[800],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Connect anonymously with someone else who can\'t sleep',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              color: isDark ? Colors.grey[400] : Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 32),
+          FilledButton.icon(
+            onPressed: _startMatching,
+            icon: const Icon(Icons.search),
+            label: const Text('Find Someone to Chat'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.deepPurple,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 32,
+                vertical: 16,
               ),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Connect anonymously with someone else who can\'t sleep',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
-              ),
+          ),
+          const SizedBox(height: 24),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: isDark ? Colors.grey[850] : Colors.grey[100],
+              borderRadius: BorderRadius.circular(12),
             ),
-            const SizedBox(height: 32),
-            FilledButton.icon(
-              onPressed: _startMatching,
-              icon: const Icon(Icons.search),
-              label: const Text('Find Someone to Chat'),
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.deepPurple,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? Colors.grey[850] : Colors.grey[100],
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.info_outline, size: 18, color: Colors.deepPurple[300]),
-                      const SizedBox(width: 8),
-                      Text(
-                        'How it works',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white70 : Colors.grey[800],
-                        ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 18, color: Colors.deepPurple[300]),
+                    const SizedBox(width: 8),
+                    Text(
+                      'How it works',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white70 : Colors.grey[800],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _infoItem('• Completely anonymous — no accounts needed'),
-                  _infoItem('• Be kind and respectful'),
-                  _infoItem('• You can disconnect anytime'),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _infoItem('• Completely anonymous — no accounts needed'),
+                _infoItem('• Be kind and respectful'),
+                _infoItem('• You can disconnect anytime'),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -630,244 +622,235 @@ class _AnonymousChatWidgetState extends State<AnonymousChatWidget>
   }
 
   Widget _buildMatchingState(bool isDark) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 60,
-              height: 60,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: Colors.deepPurple[300],
-              ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 60,
+            height: 60,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              color: Colors.deepPurple[300],
             ),
-            const SizedBox(height: 24),
-            Text(
-              'Looking for someone...',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : Colors.grey[800],
-              ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Looking for someone...',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: isDark ? Colors.white : Colors.grey[800],
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Searching for someone who can\'t sleep',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
-              ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Searching for someone who can\'t sleep',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              color: isDark ? Colors.grey[400] : Colors.grey[600],
             ),
-            const SizedBox(height: 32),
-            TextButton(
-              onPressed: () {
-                _chatService.cancelMatchmaking();
-                setState(() => _state = ChatState.idle);
-              },
-              child: const Text('Cancel'),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 32),
+          TextButton(
+            onPressed: () {
+              _chatService.cancelMatchmaking();
+              setState(() => _state = ChatState.idle);
+            },
+            child: const Text('Cancel'),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildChatEndedState(bool isDark, {required bool isPartnerLeft}) {
-    return Column(
-      children: [
-        // Header with status
-        Container(
-          padding: const EdgeInsets.all(12),
-          color: isDark ? Colors.grey[900] : Colors.grey[100],
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: Colors.grey[600],
-                child: const Icon(Icons.person_off, size: 18, color: Colors.white),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isPartnerLeft ? 'Stranger left' : 'You left the chat',
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                    ),
-                    Text(
-                      'Chat ended',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        // Messages (read-only)
-        Expanded(
-          child: _messages.isEmpty
-              ? Center(
-                  child: Text(
-                    'No messages were sent',
-                    style: TextStyle(
-                      color: isDark ? Colors.grey[500] : Colors.grey[400],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Column(
+          children: [
+            // Header with status
+            Container(
+              padding: const EdgeInsets.all(12),
+              color: isDark ? Colors.grey[900] : Colors.grey[100],
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Colors.grey[600],
+                    child: const Icon(Icons.person_off, size: 18, color: Colors.white),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isPartnerLeft ? 'Stranger left' : 'You left the chat',
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                        ),
+                        Text(
+                          'Chat ended',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark ? Colors.grey[400] : Colors.grey[600],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                )
-              : ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.all(12),
-                  itemCount: _messages.length,
-                  itemBuilder: (context, index) {
-                    final message = _messages[index];
-                    final isMe = message.senderId == _chatService.userId;
-                    return _buildMessageBubble(message, isMe, isDark);
-                  },
-                ),
-        ),
-        // Banner with action buttons
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isDark ? Colors.deepPurple[900]?.withOpacity(0.3) : Colors.deepPurple[50],
-            border: Border(
-              top: BorderSide(
-                color: isDark ? Colors.grey[800]! : Colors.grey[300]!,
+                ],
               ),
             ),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      isPartnerLeft
-                          ? 'The stranger has disconnected'
-                          : 'You ended this conversation',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.grey[300] : Colors.grey[700],
+            // Messages (read-only)
+            Expanded(
+              child: _messages.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No messages were sent',
+                        style: TextStyle(
+                          color: isDark ? Colors.grey[500] : Colors.grey[400],
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        // Mark ourselves as left if we haven't already
-                        if (_state == ChatState.partnerLeft) {
-                          await _chatService.markAsLeft();
-                        }
-                        // Clean up current chat only if both have left
-                        await _chatService.cleanupIfBothLeft();
-                        
-                        // Cancel all subscriptions before starting new match
-                        await _messageSubscription?.cancel();
-                        await _roomSubscription?.cancel();
-                        _timeoutTimer?.cancel();
-                        
-                        setState(() {
-                          _roomId = null;
-                          _messages = [];
-                        });
-                        // Start new match
-                        _startMatching();
+                    )
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(12),
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) {
+                        final message = _messages[index];
+                        final isMe = message.senderId == _chatService.userId;
+                        return _buildMessageBubble(message, isMe, isDark);
                       },
-                      icon: const Icon(Icons.search, size: 18),
-                      label: const Text('Find New Match'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.deepPurple,
-                      ),
                     ),
+            ),
+            // Banner with action buttons
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.deepPurple[900]?.withOpacity(0.3) : Colors.deepPurple[50],
+                border: Border(
+                  top: BorderSide(
+                    color: isDark ? Colors.grey[800]! : Colors.grey[300]!,
                   ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: () async {
-                      // Mark ourselves as left if we haven't already
-                      if (_state == ChatState.partnerLeft) {
-                        await _chatService.markAsLeft();
-                      }
-                      await _chatService.cleanupIfBothLeft();
-                      
-                      // Cancel all subscriptions
-                      await _messageSubscription?.cancel();
-                      await _roomSubscription?.cancel();
-                      _timeoutTimer?.cancel();
-                      
-                      setState(() {
-                        _state = ChatState.idle;
-                        _roomId = null;
-                        _messages = [];
-                      });
-                    },
-                    child: const Text('Close'),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 20,
+                        color: isDark ? Colors.grey[400] : Colors.grey[600],
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          isPartnerLeft
+                              ? 'The stranger has disconnected'
+                              : 'You ended this conversation',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: isDark ? Colors.grey[300] : Colors.grey[700],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () async {
+                            if (_state == ChatState.partnerLeft) {
+                              await _chatService.markAsLeft();
+                            }
+                            await _chatService.cleanupIfBothLeft();
+                            await _messageSubscription?.cancel();
+                            await _roomSubscription?.cancel();
+                            _timeoutTimer?.cancel();
+                            setState(() {
+                              _roomId = null;
+                              _messages = [];
+                            });
+                            _startMatching();
+                          },
+                          icon: const Icon(Icons.search, size: 18),
+                          label: const Text('Find New Match'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.deepPurple,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        onPressed: () async {
+                          if (_state == ChatState.partnerLeft) {
+                            await _chatService.markAsLeft();
+                          }
+                          await _chatService.cleanupIfBothLeft();
+                          await _messageSubscription?.cancel();
+                          await _roomSubscription?.cancel();
+                          _timeoutTimer?.cancel();
+                          setState(() {
+                            _state = ChatState.idle;
+                            _roomId = null;
+                            _messages = [];
+                          });
+                        },
+                        child: const Text('Close'),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 
   Widget _buildErrorState(bool isDark) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: 60,
-              color: Colors.red[300],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.error_outline,
+            size: 60,
+            color: Colors.red[300],
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Something went wrong',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: isDark ? Colors.white : Colors.grey[800],
             ),
-            const SizedBox(height: 24),
-            Text(
-              'Something went wrong',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : Colors.grey[800],
-              ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Please check your connection and try again',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              color: isDark ? Colors.grey[400] : Colors.grey[600],
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Please check your connection and try again',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
-              ),
-            ),
-            const SizedBox(height: 32),
-            FilledButton(
-              onPressed: () => setState(() => _state = ChatState.idle),
-              child: const Text('Go Back'),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 32),
+          FilledButton(
+            onPressed: () => setState(() => _state = ChatState.idle),
+            child: const Text('Go Back'),
+          ),
+        ],
       ),
     );
   }
@@ -877,175 +860,173 @@ class _AnonymousChatWidgetState extends State<AnonymousChatWidget>
       return _buildCallView(isDark);
     }
 
-    return Column(
-      children: [
-        // Header
-        Container(
-          padding: const EdgeInsets.all(12),
-          color: isDark ? Colors.grey[900] : Colors.grey[100],
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: Colors.deepPurple[300],
-                child: const Icon(Icons.person, size: 18, color: Colors.white),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Stranger',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                    ),
-                    Text(
-                      'Anonymous chat',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.videocam, size: 20),
-                tooltip: 'Video Call',
-                color: Colors.green[300],
-                onPressed: () => _startCall(video: true),
-              ),
-              IconButton(
-                icon: const Icon(Icons.call, size: 20),
-                tooltip: 'Voice Call',
-                color: Colors.blue[300],
-                onPressed: () => _startCall(video: false),
-              ),
-              IconButton(
-                icon: const Icon(Icons.logout, size: 20),
-                tooltip: 'End Chat',
-                color: Colors.red[300],
-                onPressed: () async {
-                  final confirm = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('End chat?'),
-                      content: const Text('This will disconnect you from the stranger.'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Cancel'),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Column(
+          children: [
+            // Header
+            Container(
+              padding: const EdgeInsets.all(12),
+              color: isDark ? Colors.grey[900] : Colors.grey[100],
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Colors.deepPurple[300],
+                    child: const Icon(Icons.person, size: 18, color: Colors.white),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Stranger',
+                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                         ),
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.red,
+                        Text(
+                          'Anonymous chat',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark ? Colors.grey[400] : Colors.grey[600],
                           ),
-                          child: const Text('End Chat'),
                         ),
                       ],
                     ),
-                  );
-                  if (confirm == true) _disconnect();
-                },
-              ),
-            ],
-          ),
-        ),
-        // Messages
-        Expanded(
-          child: _messages.isEmpty
-              ? Center(
-                  child: Text(
-                    'Say hello! 👋',
-                    style: TextStyle(
-                      color: isDark ? Colors.grey[500] : Colors.grey[400],
-                    ),
                   ),
-                )
-              : Column(
-                  children: [
-                    Expanded(
-                      child: ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.all(12),
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) {
-                          final message = _messages[index];
-                          final isMe = message.senderId == _chatService.userId;
-                          return _buildMessageBubble(message, isMe, isDark);
-                        },
-                      ),
-                    ),
-                    // Typing indicator
-                    if (_isPartnerTyping)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 12, bottom: 8),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.grey[800] : Colors.grey[200],
-                              borderRadius: BorderRadius.circular(18),
+                  IconButton(
+                    icon: const Icon(Icons.videocam, size: 20),
+                    tooltip: 'Video Call',
+                    color: Colors.green[300],
+                    onPressed: () => _startCall(video: true),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.call, size: 20),
+                    tooltip: 'Voice Call',
+                    color: Colors.blue[300],
+                    onPressed: () => _startCall(video: false),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.logout, size: 20),
+                    tooltip: 'End Chat',
+                    color: Colors.red[300],
+                    onPressed: () async {
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('End chat?'),
+                          content: const Text('This will disconnect you from the stranger.'),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Cancel'),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _TypingDot(delay: 0),
-                                const SizedBox(width: 4),
-                                _TypingDot(delay: 200),
-                                const SizedBox(width: 4),
-                                _TypingDot(delay: 400),
-                              ],
+                            FilledButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.red,
+                              ),
+                              child: const Text('End Chat'),
                             ),
-                          ),
+                          ],
                         ),
-                      ),
-                  ],
-                ),
-        ),
-        // Input
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: isDark ? Colors.grey[900] : Colors.white,
-            border: Border(
-              top: BorderSide(
-                color: isDark ? Colors.grey[800]! : Colors.grey[300]!,
+                      );
+                      if (confirm == true) _disconnect();
+                    },
+                  ),
+                ],
               ),
             ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _messageController,
-                  onChanged: _onTextChanged,
-                  decoration: InputDecoration(
-                    hintText: 'Type a message...',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
+            // Messages
+            Expanded(
+              child: _messages.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Say hello! 👋',
+                        style: TextStyle(
+                          color: isDark ? Colors.grey[500] : Colors.grey[400],
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(12),
+                      itemCount: _messages.length + (_isPartnerTyping ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (_isPartnerTyping && index == _messages.length) {
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: isDark ? Colors.grey[800] : Colors.grey[200],
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _TypingDot(delay: 0),
+                                    const SizedBox(width: 4),
+                                    _TypingDot(delay: 200),
+                                    const SizedBox(width: 4),
+                                    _TypingDot(delay: 400),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        final message = _messages[index];
+                        final isMe = message.senderId == _chatService.userId;
+                        return _buildMessageBubble(message, isMe, isDark);
+                      },
                     ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
+            ),
+            // Input
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.grey[900] : Colors.white,
+                border: Border(
+                  top: BorderSide(
+                    color: isDark ? Colors.grey[800]! : Colors.grey[300]!,
                   ),
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _sendMessage(),
                 ),
               ),
-              const SizedBox(width: 8),
-              IconButton(
-                icon: const Icon(Icons.send),
-                color: Colors.deepPurple,
-                onPressed: _sendMessage,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _messageController,
+                      onChanged: _onTextChanged,
+                      decoration: InputDecoration(
+                        hintText: 'Type a message...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                      ),
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _sendMessage(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.send),
+                    color: Colors.deepPurple,
+                    onPressed: _sendMessage,
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 

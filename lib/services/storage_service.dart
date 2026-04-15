@@ -10,6 +10,9 @@ class StorageService {
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   String _cachedApiKey = '';
 
+  // Expose prefs for JournalService
+  SharedPreferences get prefs => _prefs;
+
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
 

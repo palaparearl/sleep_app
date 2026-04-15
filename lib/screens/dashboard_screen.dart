@@ -14,6 +14,7 @@ class DashboardScreen extends StatefulWidget {
   final List<CoffeeRecord> coffeeRecords;
   final List<MedicineRecord> medicineRecords;
   final List<AlcoholRecord> alcoholRecords;
+  final List<NoteRecord> noteRecords;
   final StorageService storage;
 
   const DashboardScreen({
@@ -22,6 +23,7 @@ class DashboardScreen extends StatefulWidget {
     required this.coffeeRecords,
     required this.medicineRecords,
     required this.alcoholRecords,
+    required this.noteRecords,
     required this.storage,
   });
 
@@ -519,6 +521,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       coffeeRecords: widget.coffeeRecords,
       alcoholRecords: widget.alcoholRecords,
       medicineRecords: widget.medicineRecords,
+      noteRecords: widget.noteRecords,
     );
 
     setState(() {
