@@ -2057,10 +2057,38 @@ class _DateRecordsSheetContentState extends State<_DateRecordsSheetContent> {
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
-                    onPressed: () {
-                      Navigator.pop(context);
-                      widget.parent._showAddTypeDialog(context);
-                    },
+                    onPressed: () => showAddRecordDialog(
+                      context: context,
+                      selectedDay: widget.date,
+                      onSaveSleep: (sd, st, wd, wt) {
+                        widget.parent._addSleepRecord(sd, st, wd, wt);
+                        setState(() {});
+                      },
+                      onSaveActivity: (label, sd, st, ed, et) {
+                        switch (label) {
+                          case 'Coffee/Cola/Tea':
+                            widget.parent._coffeeRecords.add(CoffeeRecord(startDate: sd, startTime: st, endDate: ed, endTime: et));
+                            widget.parent._storage.saveCoffeeRecords(widget.parent._coffeeRecords);
+                          case 'Medicine':
+                            widget.parent._medicineRecords.add(MedicineRecord(startDate: sd, startTime: st, endDate: ed, endTime: et));
+                            widget.parent._storage.saveMedicineRecords(widget.parent._medicineRecords);
+                          case 'Alcohol':
+                            widget.parent._alcoholRecords.add(AlcoholRecord(startDate: sd, startTime: st, endDate: ed, endTime: et));
+                            widget.parent._storage.saveAlcoholRecords(widget.parent._alcoholRecords);
+                        }
+                        widget.parent.setState(() {});
+                        setState(() {});
+                      },
+                      onSaveNote: (text) {
+                        widget.parent._noteRecords.add(NoteRecord(
+                          date: DateTime(widget.date.year, widget.date.month, widget.date.day),
+                          text: text,
+                        ));
+                        widget.parent._storage.saveNoteRecords(widget.parent._noteRecords);
+                        widget.parent.setState(() {});
+                        setState(() {});
+                      },
+                    ),
                   ),
                 ],
               ),

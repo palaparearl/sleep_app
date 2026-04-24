@@ -2,6 +2,188 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 
+enum RecordType { sleep, coffee, medicine, alcohol, note }
+
+Future<void> showAddRecordDialog({
+  required BuildContext context,
+  required DateTime selectedDay,
+  required void Function(DateTime, TimeOfDay, DateTime, TimeOfDay) onSaveSleep,
+  required void Function(String, DateTime, TimeOfDay, DateTime, TimeOfDay) onSaveActivity,
+  required void Function(String) onSaveNote,
+}) async {
+  RecordType selectedType = RecordType.sleep;
+  DateTime? startDate = selectedDay;
+  TimeOfDay? startTime;
+  DateTime? endDate = selectedDay;
+  TimeOfDay? endTime;
+  final noteController = TextEditingController();
+  String? errorText;
+
+  await showDialog(
+    context: context,
+    builder: (context) {
+      return StatefulBuilder(
+        builder: (context, setState) {
+          final isNote = selectedType == RecordType.note;
+          final isSleep = selectedType == RecordType.sleep;
+          final startLabel = isSleep ? 'Sleep' : 'Start';
+          final endLabel = isSleep ? 'Wake' : 'End';
+
+          return AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            title: const Text('Add Record'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: DropdownButtonFormField<RecordType>(
+                      initialValue: selectedType,
+                      decoration: const InputDecoration(labelText: 'Type'),
+                      isExpanded: true,
+                      items: const [
+                        DropdownMenuItem(value: RecordType.sleep, child: Text('Sleep')),
+                        DropdownMenuItem(value: RecordType.coffee, child: Text('Coffee/Cola/Tea')),
+                        DropdownMenuItem(value: RecordType.medicine, child: Text('Medicine')),
+                        DropdownMenuItem(value: RecordType.alcohol, child: Text('Alcohol')),
+                        DropdownMenuItem(value: RecordType.note, child: Text('Note')),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setState(() { selectedType = val; errorText = null; });
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (isNote)
+                    TextField(
+                      controller: noteController,
+                      decoration: const InputDecoration(
+                        labelText: 'Note',
+                        hintText: 'Enter your note...',
+                        border: OutlineInputBorder(),
+                      ),
+                      maxLines: 4,
+                      autofocus: true,
+                    )
+                  else ...[
+                    ListTile(
+                      title: Text('$startLabel Date'),
+                      subtitle: Text(
+                        startDate != null
+                            ? '${startDate!.year}-${startDate!.month.toString().padLeft(2, '0')}-${startDate!.day.toString().padLeft(2, '0')}'
+                            : 'Select date',
+                      ),
+                      onTap: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: startDate ?? selectedDay,
+                          firstDate: DateTime(2020, 1, 1),
+                          lastDate: DateTime(2030, 12, 31),
+                        );
+                        if (date != null) setState(() { startDate = date; errorText = null; });
+                      },
+                    ),
+                    ListTile(
+                      title: Text('$startLabel Time'),
+                      subtitle: Text(startTime?.format(context) ?? 'Select time'),
+                      onTap: () async {
+                        final time = await showTimePicker(
+                          context: context,
+                          initialTime: startTime ?? const TimeOfDay(hour: 22, minute: 0),
+                        );
+                        if (time != null) setState(() { startTime = time; errorText = null; });
+                      },
+                    ),
+                    ListTile(
+                      title: Text('$endLabel Date'),
+                      subtitle: Text(
+                        endDate != null
+                            ? '${endDate!.year}-${endDate!.month.toString().padLeft(2, '0')}-${endDate!.day.toString().padLeft(2, '0')}'
+                            : 'Select date',
+                      ),
+                      onTap: () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: endDate ?? selectedDay,
+                          firstDate: DateTime(2020, 1, 1),
+                          lastDate: DateTime(2030, 12, 31),
+                        );
+                        if (date != null) setState(() { endDate = date; errorText = null; });
+                      },
+                    ),
+                    ListTile(
+                      title: Text('$endLabel Time'),
+                      subtitle: Text(endTime?.format(context) ?? 'Select time'),
+                      onTap: () async {
+                        final time = await showTimePicker(
+                          context: context,
+                          initialTime: endTime ?? const TimeOfDay(hour: 6, minute: 0),
+                        );
+                        if (time != null) setState(() { endTime = time; errorText = null; });
+                      },
+                    ),
+                  ],
+                  if (errorText != null) ...
+                    [
+                      const SizedBox(height: 8),
+                      Text(
+                        errorText!,
+                        style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
+                      ),
+                    ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  if (isNote) {
+                    final text = noteController.text.trim();
+                    if (text.isEmpty) return;
+                    onSaveNote(text);
+                    Navigator.pop(context);
+                    return;
+                  }
+                  if (startDate == null || startTime == null || endDate == null || endTime == null) return;
+                  final startDT = DateTime(startDate!.year, startDate!.month, startDate!.day, startTime!.hour, startTime!.minute);
+                  final endDT = DateTime(endDate!.year, endDate!.month, endDate!.day, endTime!.hour, endTime!.minute);
+                  if (endDT.isBefore(startDT)) {
+                    setState(() {
+                      errorText = isSleep
+                          ? 'Wake time must be after sleep time.'
+                          : 'End time must be after start time.';
+                    });
+                    return;
+                  }
+                  if (isSleep) {
+                    onSaveSleep(startDate!, startTime!, endDate!, endTime!);
+                  } else {
+                    final label = switch (selectedType) {
+                      RecordType.coffee => 'Coffee/Cola/Tea',
+                      RecordType.medicine => 'Medicine',
+                      RecordType.alcohol => 'Alcohol',
+                      _ => '',
+                    };
+                    onSaveActivity(label, startDate!, startTime!, endDate!, endTime!);
+                  }
+                  Navigator.pop(context);
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      );
+    },
+  );
+}
+
 Future<void> showAddSleepDialog({
   required BuildContext context,
   required DateTime selectedDay,

@@ -23,10 +23,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for macos - '
@@ -59,10 +56,22 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: String.fromEnvironment('FIREBASE_ANDROID_API_KEY'),
-    appId: String.fromEnvironment('FIREBASE_ANDROID_APP_ID'),
-    messagingSenderId: String.fromEnvironment('FIREBASE_ANDROID_MESSAGING_SENDER_ID'),
-    projectId: String.fromEnvironment('FIREBASE_ANDROID_PROJECT_ID'),
-    storageBucket: String.fromEnvironment('FIREBASE_ANDROID_STORAGE_BUCKET'),
+    apiKey: 'AIzaSyCZG3EZfnRMtG6SpcsewuQefJIZBlI4xdg',
+    appId: '1:826006530074:android:46aac373a5572e10b049a3',
+    messagingSenderId: '826006530074',
+    projectId: 'pahingapp-sleep',
+    databaseURL: 'https://pahingapp-sleep-default-rtdb.asia-southeast1.firebasedatabase.app',
+    storageBucket: 'pahingapp-sleep.firebasestorage.app',
   );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyADwNlYoU5c0xi1UI_Caee7wmpA5oqCfmo',
+    appId: '1:826006530074:ios:c6a44da2ae7a8b91b049a3',
+    messagingSenderId: '826006530074',
+    projectId: 'pahingapp-sleep',
+    databaseURL: 'https://pahingapp-sleep-default-rtdb.asia-southeast1.firebasedatabase.app',
+    storageBucket: 'pahingapp-sleep.firebasestorage.app',
+    iosBundleId: 'com.pahingapp.sleep',
+  );
+
 }

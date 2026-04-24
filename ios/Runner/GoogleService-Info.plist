@@ -26,5 +26,7 @@
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
 	<string>1:826006530074:ios:c6a44da2ae7a8b91b049a3</string>
+	<key>DATABASE_URL</key>
+	<string>https://pahingapp-sleep-default-rtdb.asia-southeast1.firebasedatabase.app</string>
 </dict>
 </plist>
